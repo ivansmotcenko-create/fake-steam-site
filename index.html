@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>GameStore — магазин игр</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: #1b2838; color: #c7d5e0; }
+
+  /* Шапка */
+  header {
+    background: #171a21;
+    padding: 14px 40px;
+    display: flex; align-items: center; gap: 30px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-size: 26px; font-weight: bold; color: #66c0f4; text-decoration: none; }
+  nav a { color: #c7d5e0; text-decoration: none; margin-right: 22px; font-size: 15px; }
+  nav a:hover { color: #fff; }
+  .header-btns { margin-left: auto; display: flex; gap: 10px; }
+  .h-btn {
+    background: #66c0f4; color: #1b2838; border: none;
+    padding: 8px 18px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px;
+  }
+  .h-btn:hover { background: #8fd0f8; }
+  .h-btn.ghost { background: #2a4759; color: #c7d5e0; }
+  .h-btn.ghost:hover { background: #3d5a73; color: #fff; }
+
+  /* Баннер */
+  .hero {
+    margin: 25px 40px; padding: 60px; border-radius: 8px;
+    background: linear-gradient(120deg, #2a4759, #1b2838);
+  }
+  .hero h1 { font-size: 40px; color: #fff; margin-bottom: 12px; }
+  .hero p { font-size: 17px; margin-bottom: 25px; max-width: 600px; }
+  .hero button { background: #66c0f4; border: none; padding: 12px 30px; font-size: 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+  /* Поиск */
+  .search-row { margin: 0 40px 20px; }
+  .search-row input {
+    width: 100%; max-width: 400px; padding: 10px 16px; font-size: 15px;
+    background: #2a4759; border: 1px solid #3d5a73; border-radius: 4px; color: #fff;
+  }
+  .search-row input::placeholder { color: #738895; }
+
+  /* Фильтры */
+  .filters { margin: 0 40px 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .filters button {
+    background: #2a4759; color: #c7d5e0; border: none; padding: 8px 16px;
+    border-radius: 4px; cursor: pointer; font-size: 14px;
+  }
+  .filters button.active, .filters button:hover { background: #66c0f4; color: #1b2838; }
+
+  /* Сетка игр */
+  .grid { margin: 0 40px 50px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+  .card {
+    background: #2a4759; border-radius: 6px; overflow: hidden; cursor: pointer;
+    transition: transform .15s, box-shadow .15s; position: relative;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+  .cover { height: 150px; display: flex; align-items: center; justify-content: center; font-size: 52px; }
+  .fav-heart {
+    position: absolute; top: 10px; right: 10px; font-size: 20px; cursor: pointer;
+    background: rgba(0,0,0,.45); border-radius: 50%; width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center; user-select: none;
+  }
+  .card-body { padding: 14px; }
+  .card-body h3 { color: #fff; font-size: 17px; margin-bottom: 6px; }
+  .tag { font-size: 12px; color: #8f98a0; margin-bottom: 10px; display: block; }
+  .price-row { display: flex; align-items: center; justify-content: space-between; }
+  .discount { background: #4c6b22; color: #a4d007; padding: 3px 8px; font-size: 13px; border-radius: 3px; font-weight: bold; margin-right: 8px; }
+  .old-price { text-decoration: line-through; color: #738895; font-size: 13px; margin-right: 6px; }
+  .price { color: #fff; font-weight: bold; }
+  .buy {
+    background: #66c0f4; color: #1b2838; border: none; padding: 6px 14px;
+    border-radius: 3px; cursor: pointer; font-weight: bold;
+  }
+  .buy:hover { background: #8fd0f8; }
+
+  /* Страница игры */
+  .game-page {
+    display: none; margin: 25px 40px 50px; background: #2a4759;
+    border-radius: 8px; overflow: hidden;
+  }
+  .game-page.open { display: block; }
+  .gp-cover { height: 260px; display: flex; align-items: center; justify-content: center; font-size: 100px; }
+  .gp-body { padding: 30px; }
+  .gp-body h1 { color: #fff; font-size: 32px; margin-bottom: 8px; }
+  .gp-meta { color: #8f98a0; margin-bottom: 20px; font-size: 14px; }
+  .gp-desc { line-height: 1.7; max-width: 700px; margin-bottom: 25px; }
+  .gp-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .gp-btn {
+    border: none; padding: 12px 26px; font-size: 16px; font-weight: bold;
+    border-radius: 4px; cursor: pointer;
+  }
+  .gp-btn.buy-main { background: #66c0f4; color: #1b2838; }
+  .gp-btn.fav { background: #3d5a73; color: #fff; }
+  .gp-back {
+    background: none; border: none; color: #66c0f4; cursor: pointer;
+    font-size: 15px; margin-bottom: 15px; padding: 0;
+  }
+  .gp-back:hover { text-decoration: underline; }
+  .gp-info { margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+  .gp-info-block { background: #1b2838; padding: 15px; border-radius: 6px; }
+  .gp-info-block b { color: #fff; display: block; margin-bottom: 6px; }
+  .gp-info-block span { font-size: 14px; color: #8f98a0; }
+
+  /* Корзина и избранное (панели) */
+  .side-panel {
+    position: fixed; right: -380px; top: 0; width: 360px; height: 100%;
+    background: #202630; padding: 25px; transition: right .3s; z-index: 200;
+    overflow-y: auto; box-shadow: -5px 0 20px rgba(0,0,0,.5);
+  }
+  .side-panel.open { right: 0; }
+  .side-panel h2 { color: #fff; margin-bottom: 20px; }
+  .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #333; }
+  .cart-item span { font-size: 14px; }
+  .cart-item .rm { background: none; border: none; color: #ff6b6b; cursor: pointer; font-size: 16px; }
+  .total { margin-top: 20px; font-size: 18px; color: #fff; display: flex; justify-content: space-between; }
+  .checkout {
+    width: 100%; margin-top: 20px; background: #66c0f4; color: #1b2838;
+    border: none; padding: 12px; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer;
+  }
+  .empty { color: #738895; font-size: 14px; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; z-index: 150;
+  }
+  .overlay.show { display: block; }
+
+  /* Уведомление */
+  .toast {
+    position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: #66c0f4; color: #1b2838; padding: 12px 26px; border-radius: 6px;
+    font-weight: bold; opacity: 0; transition: all .3s; z-index: 300;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#" onclick="goHome(); return false;">🎮 GameStore</a>
+  <nav>
+    <a href="#" onclick="goHome(); return false;">Магазин</a>
+    <a href="#" onclick="openPanel('fav'); return false;">❤️ Избранное (<span id="fav-count">0</span>)</a>
+    <a href="#" onclick="openPanel('cart'); return false;">Поддержка</a>
+  </nav>
+  <div class="header-btns">
+    <button class="h-btn ghost" onclick="openPanel('fav')">❤️ (<span id="fav-count2">0</span>)</button>
+    <button class="h-btn" onclick="openPanel('cart')">🛒 Корзина (<span id="cart-count">0</span>)</button>
+  </div>
+</header>
+
+<section class="hero" id="hero">
+  <h1>Зимняя распродажа!</h1>
+  <p>Скидки до 70% на тысячи игр. Успей купить любимые тайтлы по лучшим ценам года.</p>
+  <button onclick="filterGames('Все')">Смотреть каталог</button>
+</section>
+
+<!-- Каталог -->
+<div id="catalog">
+  <div class="search-row">
+    <input type="text" id="search" placeholder="🔍 Поиск игр..." oninput="renderGames()">
+  </div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Страница игры -->
+<section class="game-page" id="game-page"></section>
+
+<!-- Панели -->
+<div class="overlay" id="overlay" onclick="closePanels()"></div>
+
+<aside class="side-panel" id="cart-panel">
+  <h2>🛒 Корзина</h2>
+  <div id="cart-items"></div>
+  <div class="total"><span>Итого:</span><span id="cart-total">0 ₽</span></div>
+  <button class="checkout" onclick="checkout()">Оформить заказ</button>
+</aside>
+
+<aside class="side-panel" id="fav-panel">
+  <h2>❤️ Избранное</h2>
+  <div id="fav-items"></div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- ДАННЫЕ ---------- */
+const games = [
+  { id: 1, name: "Cyber Quest 2077", genre: "Экшен", emoji: "🤖", grad: "linear-gradient(135deg,#e91e63,#3f51b5)", price: 2999, discount: 50, rating: 8.7, desc: "Откройте для себя мегаполис будущего, где технологии и уличные войны слились воедино. Вас ждут захватывающие перестрелки, кибер-импланты и сюжет с неожиданными поворотами." },
+  { id: 2, name: "Тени Севера", genre: "RPG", emoji: "⚔️", grad: "linear-gradient(135deg,#37474f,#1b5e20)", price: 2499, discount: 30, rating: 9.2, desc: "Эпическое фэнтези-приключение в суровом северном мире. Соберите отряд викингов, исследуйте заснеженные земли и принимайте решения, которые изменят судьбу целого королевства." },
+  { id: 3, name: "Space Rangers X", genre: "Стратегия", emoji: "🚀", grad: "linear-gradient(135deg,#0d47a1,#4a148c)", price: 1999, discount: 0, rating: 8.1, desc: "Покоряйте галактику! Стройте флот, заключайте союзы с инопланетными расами и сражайтесь за контроль над звёздными системами в масштабной космической стратегии." },
+  { id: 4, name: "Футбольный клуб 26", genre: "Спорт", emoji: "⚽", grad: "linear-gradient(135deg,#2e7d32,#b71c1c)", price: 3999, discount: 40, rating: 7.8, desc: "Самый реалистичный футбольный симулятор. Тысячи реальных клубов, улучшенная физика мяча и карьерный режим, где вы доведёте любимую команду до чемпионства." },
+  { id: 5, name: "Хоррор: Усадьба", genre: "Хоррор", emoji: "👻", grad: "linear-gradient(135deg,#212121,#6a1b9a)", price: 1499, discount: 65, rating: 8.9, desc: "Заброшенная усадьба на окраине держит свои тайны. Исследуйте мрачные коридоры, решайте головоломки и постарайтесь выжить — вас кто-то наблюдает..." },
+  { id: 6, name: "Гонки на пределе", genre: "Гонки", emoji: "🏎️", grad: "linear-gradient(135deg,#f57f17,#bf360c)", price: 1799, discount: 20, rating: 8.3, desc: "Адреналиновые гонки по улицам ночного мегаполиса. Тюнингуйте машину, уходите от погони и становитесь легендой уличных гонок." },
+  { id: 7, name: "Лесные приключения", genre: "Приключения", emoji: "🌲", grad: "linear-gradient(135deg,#33691e,#00695c)", price: 1299, discount: 0, rating: 8.5, desc: "Уютная игра о выживании в волшебном лесу. Собирайте ресурсы, стройте укрытие и разгадайте тайну древнего леса, населяемого загадочными существами." },
+  { id: 8, name: "Страйк: Онлайн", genre: "Экшен", emoji: "🔫", grad: "linear-gradient(135deg,#455a64,#263238)", price: 899, discount: 10, rating: 7.5, desc: "Динамичный командный шутер. Сражайтесь 5 на 5 на разнообразных картах, прокачивайте бойцов и поднимайтесь в рейтинговой таблице." },
+  { id: 9, name: "Космические шахматы", genre: "Стратегия", emoji: "♟️", grad: "linear-gradient(135deg,#5d4037,#37474f)", price: 599, discount: 50, rating: 7.9, desc: "Интеллектуальная стратегия, где классические шахматы встречаются с научной фантастикой. Новые фигуры, способности и галактический рейтинг." },
+  { id: 10, name: "Операция «Тень»", genre: "Хоррор", emoji: "🩸", grad: "linear-gradient(135deg,#b71c1c,#1a1a1a)", price: 2199, discount: 35, rating: 9.0, desc: "Вы — агент спецотряда, отправленный в заражённый объект. Скрывайтесь в тенях, управляйте страхом и раскройте правду о тайном эксперименте." },
+  { id: 11, name: "Теннис Мастерс", genre: "Спорт", emoji: "🎾", grad: "linear-gradient(135deg,#009688,#ff8f00)", price: 1599, discount: 0, rating: 7.2, desc: "Захватывающий теннис с реалистичной физикой. Откройте для себя турниры Большого шлема, легенд спорта и режим карьеры." },
+  { id: 12, name: "Мир драконов", genre: "RPG", emoji: "🐉", grad: "linear-gradient(135deg,#4527a0,#c62828)", price: 3499, discount: 25, rating: 9.4, desc: "Грандиозная ролевая игра в мире, где драконы — древняя сила, пробудившаяся от векового сна. Станьте легендарным Драконорождённым!" },
+];
+
+/* ---------- СОСТОЯНИЕ (с сохранением в браузере) ---------- */
+// localStorage — хранилище браузера. Данные не пропадают после обновления страницы.
+let cart = JSON.parse(localStorage.getItem('gs_cart') || '[]');
+let favorites = JSON.parse(localStorage.getItem('gs_fav') || '[]');
+let currentFilter = 'Все';
+
+function saveState() {
+  localStorage.setItem('gs_cart', JSON.stringify(cart));
+  localStorage.setItem('gs_fav', JSON.stringify(favorites));
+}
+
+/* ---------- УТИЛИТЫ ---------- */
+const finalPrice = g => Math.round(g.price * (1 - g.discount / 100));
+const fmt = n => n.toLocaleString('ru-RU') + ' ₽';
+const byId = id => games.find(g => g.id === id);
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* ---------- РЕНДЕР ---------- */
+function renderFilters() {
+  const genres = ['Все', ...new Set(games.map(g => g.genre))];
+  document.getElementById('filters').innerHTML = genres.map(g =>
+    `<button class="${g === currentFilter ? 'active' : ''}" onclick="filterGames('${g}')">${g}</button>`
+  ).join('');
+}
+
+function renderGames() {
+  const query = document.getElementById('search').value.toLowerCase();
+  let list = currentFilter === 'Все' ? games : games.filter(g => g.genre === currentFilter);
+  if (query) list = list.filter(g => g.name.toLowerCase().includes(query));
+
+  const grid = document.getElementById('grid');
+  if (!list.length) {
+    grid.innerHTML = '<p class="empty">Ничего не найдено 🙁 Попробуйте изменить запрос или фильтр.</p>';
+    return;
+  }
+  grid.innerHTML = list.map(g => {
+    const inFav = favorites.includes(g.id);
+    return `
+    <div class="card" onclick="openGame(${g.id})">
+      <div class="cover" style="background:${g.grad}">${g.emoji}</div>
+      <div class="fav-heart" onclick="event.stopPropagation(); toggleFav(${g.id})" title="В избранное">
+        ${inFav ? '❤️' : '🤍'}
+      </div>
+      <div class="card-body">
+        <h3>${g.name}</h3>
+        <span class="tag">${g.genre} · ⭐ ${g.rating}</span>
+        <div class="price-row">
+          <div>
+            ${g.discount ? `<span class="discount">-${g.discount}%</span><span class="old-price">${fmt(g.price)}</span>` : ''}
+            <span class="price">${fmt(finalPrice(g))}</span>
+          </div>
+          <button class="buy" onclick="event.stopPropagation(); addToCart(${g.id})">В корзину</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- СТРАНИЦА ИГРЫ ---------- */
+function openGame(id) {
+  const g = byId(id);
+  const inCart = cart.includes(id);
+  const inFav = favorites.includes(id);
+  document.getElementById('game-page').innerHTML = `
+    <div class="gp-cover" style="background:${g.grad}">${g.emoji}</div>
+    <div class="gp-body">
+      <button class="gp-back" onclick="goHome()">← Назад в магазин</button>
+      <h1>${g.name}</h1>
+      <div class="gp-meta">${g.genre} · ⭐ Оценка: ${g.rating} / 10</div>
+      <p class="gp-desc">${g.desc}</p>
+      <div class="gp-actions">
+        ${g.discount ? `<span class="discount">-${g.discount}%</span><span class="old-price">${fmt(g.price)}</span>` : ''}
+        <span class="price" style="font-size:22px">${fmt(finalPrice(g))}</span>
+        <button class="gp-btn buy-main" onclick="addToCart(${g.id})" ${inCart ? 'disabled style="opacity:.5;cursor:default"' : ''}>
+          ${inCart ? '✓ Уже в корзине' : '🛒 Купить'}
+        </button>
+        <button class="gp-btn fav" onclick="toggleFav(${g.id}); openGame(${g.id})">
+          ${inFav ? '❤️ В избранном' : '🤍 В избранное'}
+        </button>
+      </div>
+      <div class="gp-info">
+        <div class="gp-info-block"><b>Жанр</b><span>${g.genre}</span></div>
+        <div class="gp-info-block"><b>Рейтинг</b><span>${g.rating} / 10</span></div>
+        <div class="gp-info-block"><b>Скидка</b><span>${g.discount ? '-' + g.discount + '%' : 'Нет скидки'}</span></div>
+        <div class="gp-info-block"><b>Язык</b><span>Русский, Английский</span></div>
+      </div>
+    </div>`;
+  document.getElementById('game-page').classList.add('open');
+  document.getElementById('catalog').style.display = 'none';
+  document.getElementById('hero').style.display = 'none';
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  document.getElementById('game-page').classList.remove('open');
+  document.getElementById('catalog').style.display = 'block';
+  document.getElementById('hero').style.display = 'block';
+}
+
+/* ---------- КОРЗИНА ---------- */
+function addToCart(id) {
+  if (cart.includes(id)) { toast('Игра уже в корзине 🙂'); return; }
+  cart.push(id);
+  saveState();
+  renderCart();
+  toast('✅ «' + byId(id).name + '» добавлена в корзину');
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(i => i !== id);
+  saveState();
+  renderCart();
+}
+
+function renderCart() {
+  document.getElementById('cart-count').textContent = cart.length;
+  const box = document.getElementById('cart-items');
+  if (!cart.length) {
+    box.innerHTML = '<p class="empty">Корзина пуста. Добавьте игры из каталога!</p>';
+  } else {
+    box.innerHTML = cart.map(id => {
+      const i = byId(id);
+      return `<div class="cart-item">
+        <span>${i.emoji} ${i.name}</span>
+        <span>${fmt(finalPrice(i))} <button class="rm" onclick="removeFromCart(${id})">✖</button></span>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('cart-total').textContent =
+    fmt(cart.reduce((s, id) => s + finalPrice(byId(id)), 0));
+}
+
+function checkout() {
+  if (!cart.length) { toast('Корзина пуста!'); return; }
+  alert(`Спасибо за покупку! Игр куплено: ${cart.length}. Это демо-сайт, деньги не списаны 😄`);
+  cart = [];
+  saveState();
+  renderCart();
+  closePanels();
+}
+
+/* ---------- ИЗБРАННОЕ ---------- */
+function toggleFav(id) {
+  if (favorites.includes(id)) {
+    favorites = favorites.filter(i => i !== id);
+    toast('Удалено из избранного');
+  } else {
+    favorites.push(id);
+    toast('❤️ «' + byId(id).name + '» в избранном');
+  }
+  saveState();
+  renderFavorites();
+  renderGames();
+}
+
+function renderFavorites() {
+  document.getElementById('fav-count').textContent = favorites.length;
+  document.getElementById('fav-count2').textContent = favorites.length;
+  const box = document.getElementById('fav-items');
+  if (!favorites.length) {
+    box.innerHTML = '<p class="empty">Пока пусто. Нажмите 🤍 на игре, чтобы добавить её сюда.</p>';
+    return;
+  }
+  box.innerHTML = favorites.map(id => {
+    const i = byId(id);
+    return `<div class="cart-item">
+      <span style="cursor:pointer" onclick="closePanels(); openGame(${id})">${i.emoji} ${i.name}</span>
+      <span>
+        <button class="rm" style="color:#66c0f4" onclick="closePanels(); addToCart(${id})" title="В корзину">🛒</button>
+        <button class="rm" onclick="toggleFav(${id})" title="Удалить">✖</button>
+      </span>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- ПАНЕЛИ ---------- */
+function openPanel(which) {
+  closePanels();
+  document.getElementById(which + '-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closePanels() {
+  document.querySelectorAll('.side-panel').forEach(p => p.classList.remove('open'));
+  document.getElementById('overlay').classList.remove('show');
+}
+
+/* ---------- ФИЛЬТРЫ И ЗАПУСК ---------- */
+function filterGames(genre) {
+  currentFilter = genre;
+  renderFilters();
+  renderGames();
+}
+
+renderFilters();
+renderGames();
+renderCart();
+renderFavorites();
+</script>
+</body>
+</html>
